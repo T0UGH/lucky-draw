@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>🎊 年会抽奖</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #6B0000 0%, #1a0000 60%, #0d0000 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+      overflow: hidden;
+    }
+
+    canvas#fireworks {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    #confetti-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 998;
+    }
+
+    .confetti-piece {
+      position: fixed;
+      top: -20px;
+      border-radius: 2px;
+      opacity: 0.9;
+      animation: confetti-fall linear forwards;
+    }
+
+    @keyframes confetti-fall {
+      0%   { transform: translateY(0) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+    }
+
+    .container {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 48px 56px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,215,0,0.25);
+      border-radius: 24px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 60px rgba(180,0,0,0.5), 0 0 120px rgba(180,0,0,0.2);
+      min-width: 420px;
+    }
+
+    .title {
+      font-size: 2.6rem;
+      color: #FFD700;
+      text-shadow: 0 0 20px #FFD700, 0 0 40px rgba(255,215,0,0.5);
+      letter-spacing: 4px;
+      margin-bottom: 36px;
+    }
+
+    .input-section {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+
+    .input-section label {
+      color: #FFD700;
+      font-size: 1.1rem;
+      opacity: 0.85;
+    }
+
+    .input-section input {
+      width: 100px;
+      padding: 8px 12px;
+      font-size: 1.1rem;
+      text-align: center;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,215,0,0.5);
+      border-radius: 8px;
+      color: #FFD700;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .input-section input:focus {
+      border-color: #FFD700;
+      box-shadow: 0 0 8px rgba(255,215,0,0.4);
+    }
+
+    .input-section input:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 去掉 number input 的上下箭头 */
+    .input-section input::-webkit-inner-spin-button,
+    .input-section input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    .number-display {
+      font-size: 9rem;
+      font-weight: 900;
+      color: #FFD700;
+      line-height: 1;
+      min-width: 280px;
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 36px;
+      border: 2px solid rgba(255,215,0,0.4);
+      border-radius: 20px;
+      background: rgba(255,215,0,0.05);
+      text-shadow: 0 0 30px #FFD700, 0 0 60px rgba(255,215,0,0.4);
+      box-shadow: inset 0 0 40px rgba(255,215,0,0.08), 0 0 20px rgba(255,215,0,0.1);
+      transition: text-shadow 0.1s;
+      letter-spacing: -4px;
+    }
+
+    .number-display.rolling {
+      text-shadow: 0 0 40px #FFD700, 0 0 80px rgba(255,215,0,0.7), 0 0 120px rgba(255,100,0,0.4);
+      border-color: rgba(255,215,0,0.7);
+    }
+
+    .btn {
+      display: inline-block;
+      padding: 14px 56px;
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #FFD700;
+      background: linear-gradient(135deg, #cc0000, #990000);
+      border: 2px solid #FFD700;
+      border-radius: 50px;
+      cursor: pointer;
+      letter-spacing: 4px;
+      transition: all 0.2s;
+      box-shadow: 0 4px 20px rgba(200,0,0,0.5);
+      user-select: none;
+    }
+
+    .btn:hover {
+      background: linear-gradient(135deg, #e60000, #bb0000);
+      box-shadow: 0 4px 30px rgba(255,0,0,0.6), 0 0 20px rgba(255,215,0,0.3);
+      transform: translateY(-2px);
+    }
+
+    .btn:active { transform: translateY(0); }
+
+    .btn.stopping {
+      background: linear-gradient(135deg, #884400, #553300);
+      border-color: #FFA500;
+      color: #FFA500;
+      animation: pulse 0.6s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 4px 20px rgba(200,100,0,0.5); }
+      50%       { box-shadow: 0 4px 30px rgba(255,150,0,0.8), 0 0 20px rgba(255,150,0,0.4); }
+    }
+
+    .result {
+      margin-top: 28px;
+      font-size: 1.8rem;
+      color: #FFD700;
+      font-weight: 700;
+      text-shadow: 0 0 16px #FFD700;
+      min-height: 2.4rem;
+      opacity: 0;
+      transform: scale(0.8);
+      transition: opacity 0.4s, transform 0.4s;
+    }
+
+    .result.show {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .btn-reset {
+      display: none;
+      margin-top: 20px;
+      padding: 10px 36px;
+      font-size: 1rem;
+      color: rgba(255,215,0,0.7);
+      background: transparent;
+      border: 1px solid rgba(255,215,0,0.35);
+      border-radius: 50px;
+      cursor: pointer;
+      letter-spacing: 2px;
+      transition: all 0.2s;
+    }
+
+    .btn-reset:hover {
+      color: #FFD700;
+      border-color: #FFD700;
+      background: rgba(255,215,0,0.08);
+    }
+
+    /* 全屏按钮 */
+    #fullscreenBtn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 1000;
+      width: 44px;
+      height: 44px;
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,215,0,0.35);
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+      padding: 0;
+    }
+
+    #fullscreenBtn:hover {
+      background: rgba(255,215,0,0.12);
+      border-color: #FFD700;
+      box-shadow: 0 0 12px rgba(255,215,0,0.3);
+    }
+
+    #fullscreenBtn svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: #FFD700;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  </style>
+</head>
+<body>
+
+<canvas id="fireworks"></canvas>
+<div id="confetti-container"></div>
+
+<!-- 全屏按钮 -->
+<button id="fullscreenBtn" title="全屏 / 退出全屏">
+  <!-- 进入全屏图标 -->
+  <svg id="iconEnter" viewBox="0 0 24 24">
+    <polyline points="15 3 21 3 21 9"/>
+    <polyline points="9 21 3 21 3 15"/>
+    <line x1="21" y1="3" x2="14" y2="10"/>
+    <line x1="3" y1="21" x2="10" y2="14"/>
+  </svg>
+  <!-- 退出全屏图标（默认隐藏） -->
+  <svg id="iconExit" viewBox="0 0 24 24" style="display:none">
+    <polyline points="4 14 10 14 10 20"/>
+    <polyline points="20 10 14 10 14 4"/>
+    <line x1="10" y1="14" x2="3" y2="21"/>
+    <line x1="21" y1="3" x2="14" y2="10"/>
+  </svg>
+</button>
+
+<div class="container">
+  <h1 class="title">🎊 年会抽奖 🎊</h1>
+
+  <div class="input-section">
+    <label>总人数</label>
+    <input type="number" id="total" value="100" min="1" max="99999">
+  </div>
+
+  <div class="number-display" id="display">--</div>
+
+  <button class="btn" id="mainBtn">开始抽奖</button>
+
+  <div class="result" id="result"></div>
+  <button class="btn-reset" id="resetBtn">再抽一次</button>
+</div>
+
+<script>
+  // ── 全屏控制 ──────────────────────────────────────────
+  const fullscreenBtn = document.getElementById('fullscreenBtn');
+  const iconEnter = document.getElementById('iconEnter');
+  const iconExit  = document.getElementById('iconExit');
+
+  function updateFullscreenIcon() {
+    const isFs = !!document.fullscreenElement;
+    iconEnter.style.display = isFs ? 'none'  : 'block';
+    iconExit.style.display  = isFs ? 'block' : 'none';
+  }
+
+  fullscreenBtn.addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+
+  document.addEventListener('fullscreenchange', updateFullscreenIcon);
+
+  // F11 / Esc 也同步图标
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'F11') {
+      e.preventDefault();
+      fullscreenBtn.click();
+    }
+  });
+
+  // ── 状态 ──────────────────────────────────────────────
+  let rolling = false;
+  let timer = null;
+
+  const display  = document.getElementById('display');
+  const mainBtn  = document.getElementById('mainBtn');
+  const result   = document.getElementById('result');
+  const resetBtn = document.getElementById('resetBtn');
+  const totalInput = document.getElementById('total');
+
+  function getTotal() {
+    return Math.max(1, parseInt(totalInput.value) || 100);
+  }
+
+  function randomNum() {
+    return Math.floor(Math.random() * getTotal()) + 1;
+  }
+
+  // ── 滚动控制 ──────────────────────────────────────────
+  function startRolling() {
+    rolling = true;
+    mainBtn.textContent = '停　止';
+    mainBtn.classList.add('stopping');
+    result.textContent = '';
+    result.classList.remove('show');
+    resetBtn.style.display = 'none';
+    totalInput.disabled = true;
+    display.classList.add('rolling');
+
+    timer = setInterval(() => {
+      display.textContent = randomNum();
+    }, 50);
+  }
+
+  function stopRolling() {
+    rolling = false;
+    clearInterval(timer);
+    display.classList.remove('rolling');
+
+    const num = parseInt(display.textContent);
+    mainBtn.textContent = '开始抽奖';
+    mainBtn.classList.remove('stopping');
+    totalInput.disabled = false;
+
+    result.textContent = `🎉 恭喜 ${num} 号获奖！🎉`;
+    setTimeout(() => result.classList.add('show'), 20);
+    resetBtn.style.display = 'inline-block';
+
+    launchFireworks();
+    launchConfetti();
+  }
+
+  mainBtn.addEventListener('click', () => {
+    if (!rolling) startRolling();
+    else stopRolling();
+  });
+
+  resetBtn.addEventListener('click', () => {
+    display.textContent = '--';
+    result.textContent = '';
+    result.classList.remove('show');
+    resetBtn.style.display = 'none';
+  });
+
+  // ── 烟花特效（Canvas 粒子） ───────────────────────────
+  const canvas = document.getElementById('fireworks');
+  const ctx = canvas.getContext('2d');
+
+  function resizeCanvas() {
+    canvas.width  = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  const FW_COLORS = ['#FFD700','#FF4444','#FF69B4','#00CFFF','#7FFF00','#FF8C00','#FF1493','#FFFFFF'];
+
+  class Particle {
+    constructor(x, y, color) {
+      this.x = x; this.y = y; this.color = color;
+      this.vx = (Math.random() - 0.5) * 14;
+      this.vy = (Math.random() - 0.5) * 14 - 3;
+      this.alpha  = 1;
+      this.radius = Math.random() * 3 + 2;
+      this.gravity = 0.18;
+    }
+    update() {
+      this.x += this.vx;
+      this.y += this.vy;
+      this.vy += this.gravity;
+      this.vx *= 0.98;
+      this.alpha -= 0.016;
+    }
+    draw() {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, this.alpha);
+      ctx.fillStyle = this.color;
+      ctx.beginPath();
+      ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  let particles = [];
+  let animId = null;
+
+  function createExplosion(x, y) {
+    const color = FW_COLORS[Math.floor(Math.random() * FW_COLORS.length)];
+    for (let i = 0; i < 100; i++) particles.push(new Particle(x, y, color));
+  }
+
+  function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles = particles.filter(p => p.alpha > 0);
+    particles.forEach(p => { p.update(); p.draw(); });
+    if (particles.length > 0) {
+      animId = requestAnimationFrame(animateParticles);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  function launchFireworks() {
+    if (animId) cancelAnimationFrame(animId);
+    particles = [];
+    const W = canvas.width, H = canvas.height;
+    const spots = [
+      { x: W * 0.2, y: H * 0.25 },
+      { x: W * 0.5, y: H * 0.15 },
+      { x: W * 0.8, y: H * 0.25 },
+      { x: W * 0.35, y: H * 0.35 },
+      { x: W * 0.65, y: H * 0.35 },
+    ];
+    spots.forEach((p, i) => setTimeout(() => createExplosion(p.x, p.y), i * 250));
+    animateParticles();
+  }
+
+  // ── 彩带特效 ──────────────────────────────────────────
+  const CC_COLORS = ['#FFD700','#FF4444','#FF69B4','#00CFFF','#7FFF00','#FF8C00','#fff','#FF1493'];
+  const confettiContainer = document.getElementById('confetti-container');
+
+  function launchConfetti() {
+    for (let i = 0; i < 100; i++) {
+      setTimeout(() => {
+        const el = document.createElement('div');
+        el.className = 'confetti-piece';
+        el.style.left     = Math.random() * 100 + 'vw';
+        el.style.backgroundColor = CC_COLORS[Math.floor(Math.random() * CC_COLORS.length)];
+        el.style.width    = (Math.random() * 8  + 6)  + 'px';
+        el.style.height   = (Math.random() * 12 + 10) + 'px';
+        el.style.animationDuration = (Math.random() * 2 + 2.5) + 's';
+        el.style.animationDelay   = (Math.random() * 0.8)      + 's';
+        confettiContainer.appendChild(el);
+        el.addEventListener('animationend', () => el.remove());
+      }, i * 25);
+    }
+  }
+</script>
+</body>
+</html>
